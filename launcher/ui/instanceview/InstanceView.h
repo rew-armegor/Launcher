@@ -79,6 +79,7 @@ class InstanceView : public QAbstractItemView {
 
     int spacing() const { return m_spacing; };
     void setPaintCat(bool visible);
+    void setCustomBackground(const QString& resourcePath);
 
    public slots:
     virtual void updateGeometries() override;
@@ -130,6 +131,7 @@ class InstanceView : public QAbstractItemView {
     int m_currentCursorColumn = -1;
     mutable QCache<int, QRect> m_geometryCache;
     CatPainter* m_cat = nullptr;
+    QPixmap m_customBg;
 
     // point where the currently active mouse action started in geometry coordinates
     QPoint m_pressedPosition;

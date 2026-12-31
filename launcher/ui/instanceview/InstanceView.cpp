@@ -442,11 +442,30 @@ void InstanceView::setPaintCat(bool visible)
     }
 }
 
+void InstanceView::setCustomBackground(const QString& resourcePath)
+{
+    if (resourcePath.isEmpty()) {
+        m_customBg = QPixmap();
+    } else {
+        m_customBg = QPixmap(resourcePath);
+    }
+    viewport()->update();
+}
+
 void InstanceView::paintEvent([[maybe_unused]] QPaintEvent* event)
 {
     executeDelayedItemsLayout();
 
     QPainter painter(this->viewport());
+
+    if (!m_customBg.isNull()) {
+        const QRect vp = this->viewport()->rect();
+        QPixmap scaled = m_customBg.scaled(vp.size(), Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
+        const int x = (vp.width() - scaled.width()) / 2;
+        const int y = (vp.height() - scaled.height()) / 2;
+        painter.drawPixmap(x, y, scaled);
+        painter.fillRect(vp, QColor(0, 0, 0, 90));
+    }
 
     if (m_cat) {
         m_cat->paint(&painter, this->viewport()->rect());
