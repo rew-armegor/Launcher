@@ -66,6 +66,7 @@
 #include <QMenuBar>
 #include <QMessageBox>
 #include <QProgressDialog>
+#include <QSettings>
 #include <QShortcut>
 #include <QStatusBar>
 #include <QTextEdit>
@@ -342,6 +343,41 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
         updateCatState();
         connect(ui->actionCAT, &QAction::toggled, this, &MainWindow::onCatToggled);
         connect(APPLICATION, &Application::currentCatChanged, this, &MainWindow::onCatChanged);
+
+        // Custom background switcher menu next to the cat button
+        auto* bgSettings = new QSettings(QStringLiteral("PineconeMC"), QStringLiteral("CustomBackground"), this);
+        const QString savedBg = bgSettings->value(QStringLiteral("path"), QStringLiteral(":/backgrounds/custom-sunset")).toString();
+        view->setCustomBackground(savedBg);
+
+        auto* bgButton = new QToolButton(this);
+        bgButton->setText(tr("Фон"));
+        bgButton->setToolTip(tr("Сменить фон"));
+        bgButton->setPopupMode(QToolButton::InstantPopup);
+        bgButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
+
+        auto* bgMenu = new QMenu(bgButton);
+        auto* bgGroup = new QActionGroup(bgMenu);
+        bgGroup->setExclusive(true);
+
+        const QList<QPair<QString, QString>> bgOptions = {
+            { tr("Без фона"), QString() },
+            { tr("Закат"), QStringLiteral(":/backgrounds/custom-sunset") },
+            { tr("Медный голем"), QStringLiteral(":/backgrounds/custom-copper") },
+        };
+
+        for (const auto& opt : bgOptions) {
+            QAction* act = bgMenu->addAction(opt.first);
+            act->setCheckable(true);
+            act->setChecked(opt.second == savedBg);
+            bgGroup->addAction(act);
+            connect(act, &QAction::triggered, this, [this, bgSettings, path = opt.second] {
+                bgSettings->setValue(QStringLiteral("path"), path);
+                view->setCustomBackground(path);
+            });
+        }
+
+        bgButton->setMenu(bgMenu);
+        ui->mainToolBar->addWidget(bgButton);
     }
 
     // Togglable status bar
@@ -430,33 +466,6 @@ MainWindow::MainWindow(QWidget* parent) : QMainWindow(parent), ui(new Ui::MainWi
     view->setFocus();
 
     retranslateUi();
-
-    QMessageBox deprecationNotice;
-    deprecationNotice.setWindowTitle(tr("Deprecation Notice - Поддержка прекращена"));
-
-    const auto englishText =
-        tr("<b>PineconeMC is discontinued.</b> This is the last version of the launcher, no more updates are planned (except for critical "
-           "security fixes).<br>"
-           "You can switch to Freesm Launcher, an alternative Prism fork with identical support for Ely.by accounts, and with "
-           "automatic data migration from PineconeMC.<br>"
-           "Thank you for using PineconeMC.");
-    const auto russianText =
-        tr("<b>Поддержка PineconeMC прекращена.</b> Это самая последняя версия лаунчера, новые обновления в дальнейшем не планируются (за "
-           "исключением критических исправлений безопасности).<br>"
-           "Вы можете перейти на Freesm Launcher, альтернативный форк Prism имеющий такую же поддержку аккаунтов Ely.by, с поддержкой "
-           "миграции "
-           "данных из PineconeMC.<br>"
-           "Спасибо за использование PineconeMC.");
-
-    deprecationNotice.setText(englishText + "<br><br>" + russianText);
-    deprecationNotice.setIcon(QMessageBox::Icon::Warning);
-    deprecationNotice.addButton(QMessageBox::StandardButton::Ignore);
-
-    auto* freesmButton = deprecationNotice.addButton("Freesm Launcher Website", QMessageBox::ButtonRole::ActionRole);
-    deprecationNotice.setDefaultButton(freesmButton);
-    connect(freesmButton, &QPushButton::clicked, this, [] { DesktopServices::openUrl(QUrl("https://freesmlauncher.org")); });
-
-    deprecationNotice.exec();
 }
 
 // macOS always has a native menu bar, so these fixes are not applicable
